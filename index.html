@@ -31,6 +31,11 @@ input[type=time]{width:auto}
 details{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
 summary{cursor:pointer;overflow-wrap:anywhere}
 details[open] summary{margin-bottom:10px}
+.group{display:flex;flex-direction:column;gap:3px;flex:0 1 230px;min-width:0}
+.group label{flex:none}
+.group.open select{border-bottom-left-radius:0;border-bottom-right-radius:0}
+.attached{margin-top:-3px;display:flex;flex-direction:column;gap:4px;border:1.5px solid var(--line);border-top:0;border-radius:0 0 7px 7px;background:var(--at-bg);padding:7px 8px 8px}
+.attached label{color:var(--ink)}
 .confirm{font-size:14px;font-weight:600;color:var(--danger)}
 label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--muted);flex:0 1 200px;min-width:0}
 label.check{flex:none;flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:15px}
@@ -99,10 +104,16 @@ a{color:var(--accent)}
     </div>
     <div class="row">
       <label>Leaving at<input id="tripTime" type="time"></label>
-      <label>How are you going?<select id="tripMode">
-        <option value="">Not said</option><option>Car</option><option>Uber</option><option>Microbus</option>
-        <option value="friend">With a friend</option><option value="other">Other</option></select></label>
-      <label id="modeDetailBox" hidden><span id="modeDetailLabel">Friend's name</span><textarea class="auto" rows="1" id="tripModeDetail" maxlength="60"></textarea></label>
+      <div class="group" id="modeGroup">
+        <label for="tripMode">How are you going?</label>
+        <select id="tripMode">
+          <option value="">Not said</option><option>Car</option><option>Uber</option><option>Microbus</option>
+          <option value="friend">With a friend</option><option value="other">Other</option></select>
+        <div class="attached" id="modeDetailBox" hidden>
+          <label for="tripModeDetail" id="modeDetailLabel"></label>
+          <textarea class="auto" rows="1" id="tripModeDetail" maxlength="60"></textarea>
+        </div>
+      </div>
     </div>
     <div class="row">
       <label>I'll be meeting… (optional)<textarea class="auto" rows="1" id="meetInput" maxlength="40" placeholder="A friend's name"></textarea></label>
@@ -293,7 +304,10 @@ $("nameBox").addEventListener("toggle", fitAll);
 
 // "How are you going?" shows an extra box for a friend's name or other details.
 $("tripMode").addEventListener("change", () => { const m = $("tripMode").value, need = m === "friend" || m === "other";
-  $("modeDetailBox").hidden = !need; $("modeDetailLabel").textContent = m === "friend" ? "Friend's name" : "Details"; if (need) $("tripModeDetail").focus(); });
+  $("modeDetailBox").hidden = !need; $("modeGroup").classList.toggle("open", need);
+  $("modeDetailLabel").textContent = m === "friend" ? "Which friend are you going with?" : "Describe how you are going";
+  $("tripModeDetail").placeholder = m === "friend" ? "Friend's name" : "For example: train, bicycle, on foot";
+  if (need) { fit($("tripModeDetail")); $("tripModeDetail").focus(); } });
 
 // "I'll be meeting…" collects one or more names as removable chips.
 function renderMeet() { const box = $("meetChips"); box.replaceChildren();
@@ -304,12 +318,12 @@ function addMeet() { const n = val("meetInput"); if (!n) return; if (meeting.len
 $("meetAdd").onclick = addMeet;
 $("tripForm").addEventListener("submit", async e => { e.preventDefault(); const to = val("tripTo"); if (!to) return;
   const mode = $("tripMode").value, detail = val("tripModeDetail");
-  if ((mode === "friend" || mode === "other") && !detail) { notice(mode === "friend" ? "Add your friend's name for this route." : "Add details for how you are going."); $("tripModeDetail").focus(); return; }
+  if ((mode === "friend" || mode === "other") && !detail) { notice(mode === "friend" ? "Add your friend's name for this route." : "Describe how you are going for this route."); $("tripModeDetail").focus(); return; }
   const via = mode === "friend" ? "With " + detail : mode === "other" ? detail : mode;
   addMeet();
   const id = crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2);
   const data = { memberId: me, day: TODAY, from: val("tripFrom"), to, via, meeting: meeting.slice(), leave: $("tripTime").value || "", status: "planned", createdAt: Date.now() };
-  if (await save(() => setDoc(doc(db, "trips", id), data))) { e.target.reset(); meeting = []; renderMeet(); $("modeDetailBox").hidden = true; fitAll(); } });
+  if (await save(() => setDoc(doc(db, "trips", id), data))) { e.target.reset(); meeting = []; renderMeet(); $("modeDetailBox").hidden = true; $("modeGroup").classList.remove("open"); fitAll(); } });
 </script>
 </body>
 </html>
