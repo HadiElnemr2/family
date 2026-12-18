@@ -31,6 +31,7 @@ input[type=time]{width:auto}
 details{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
 summary{cursor:pointer;overflow-wrap:anywhere}
 details[open] summary{margin-bottom:10px}
+.row.top{align-items:start}
 .group{display:flex;flex-direction:column;gap:3px;flex:0 1 230px;min-width:0}
 .group label{flex:none}
 .group.open select{border-bottom-left-radius:0;border-bottom-right-radius:0}
@@ -102,7 +103,7 @@ a{color:var(--accent)}
       <label>From<textarea class="auto" rows="1" id="tripFrom" maxlength="60" placeholder="Home"></textarea></label>
       <label>To<textarea class="auto" rows="1" id="tripTo" maxlength="60" placeholder="School" required></textarea></label>
     </div>
-    <div class="row">
+    <div class="row top">
       <label>Leaving at<input id="tripTime" type="time"></label>
       <div class="group" id="modeGroup">
         <label for="tripMode">How are you going?</label>
