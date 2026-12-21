@@ -166,7 +166,7 @@ const when = ts => { if (!ts) return ""; const d = new Date(ts); const t = pad(d
 const notice = msg => { $("notice").hidden = !msg; $("notice").textContent = msg || ""; };
 $("today").textContent = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
 
-let members = [], trips = [], me = null, db, auth, unsub = [], watchId = null, lastPosSent = 0, confirmDel = null, meeting = [];
+let members = [], trips = [], me = null, db, auth, unsub = [], watchId = null, lastPosSent = 0, confirmDel = null, confirmPerson = null, meeting = [];
 const val = id => $(id).value.replace(/\s+/g, " ").trim();
 
 // Text boxes start one line high and grow when the text wraps.
@@ -238,6 +238,13 @@ function render() {
       const a = el("a", null, "Open on map"); a.href = "https://www.google.com/maps?q=" + m.lat + "," + m.lng; a.target = "_blank"; a.rel = "noopener";
       p.append(a); c.append(p);
     }
+    const act = el("div", "actions");
+    if (confirmPerson === m.id) {
+      const y = el("button", "btn danger small", "Yes, remove"); y.type = "button"; y.onclick = () => removePerson(m);
+      const n = el("button", "btn quiet small", "Keep"); n.type = "button"; n.onclick = () => { confirmPerson = null; render(); };
+      act.append(el("span", "confirm", m.id === me ? "Remove yourself and today's routes? You will be signed out." : "Remove " + m.name + " and their routes for today?"), y, n);
+    } else { const d = el("button", "btn quiet small", m.id === me ? "Remove me from the board" : "Remove person"); d.type = "button"; d.onclick = () => { confirmPerson = m.id; render(); }; act.append(d); }
+    c.append(act);
     box.append(c);
   });
   const list = $("trips"); list.replaceChildren();
@@ -265,6 +272,16 @@ function render() {
     if (t.to) { const a = el("a", null, "Open route in Google Maps"); a.href = "https://www.google.com/maps/dir/?api=1" + (t.from ? "&origin=" + encodeURIComponent(t.from) : "") + "&destination=" + encodeURIComponent(t.to); a.target = "_blank"; a.rel = "noopener"; a.style.fontSize = "14px"; act.append(a); }
     row.append(act); list.append(row);
   });
+}
+
+// Removes a person's entry and their routes for today. They reappear if they sign in again.
+async function removePerson(m) {
+  confirmPerson = null;
+  const ok = await save(async () => {
+    for (const t of trips.filter(t => t.memberId === m.id)) await deleteDoc(doc(db, "trips", t.id));
+    await deleteDoc(doc(db, "members", m.id));
+  });
+  if (ok && m.id === me) signOut(auth); else render();
 }
 
 function setTrip(t, status) {
